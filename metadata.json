@@ -1,0 +1,8 @@
+{
+  "name": "MrWarrior Arena",
+  "description": "Premium tournament app with live leaderboards, scheduling, payment integration, and immersive gaming themes for a fluid, lag-free experience.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

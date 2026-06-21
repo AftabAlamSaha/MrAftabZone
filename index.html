@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MrWarrior Arena — Premium Tournament Hub</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Space Grotesk & Orbitron -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        saffron: {
+                            smoke: '#4a1e05',
+                            bright: '#FF9933',
+                            glow: '#FF5500',
+                        },
+                        emerald: {
+                            smoke: '#012202',
+                            bright: '#10B981',
+                            glow: '#059669',
+                        },
+                        onyx: {
+                            dark: '#0e0e12',
+                            card: '#15151c',
+                            hover: '#1c1c24',
+                            border: '#22222a'
+                        }
+                    },
+                    fontFamily: {
+                        orbitron: ['Orbitron', 'sans-serif'],
+                        space: ['Space Grotesk', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background-color: #0e0e12;
+            overflow-x: hidden;
+        }
+
+        .ambient-glow {
+            position: fixed;
+            width: 100vw;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            background: linear-gradient(135deg, 
+                #231102 0%, 
+                #0e0e12 40%, 
+                #0e0e12 60%, 
+                #011302 100%
+            );
+        }
+
+        .glow-saffron {
+            box-shadow: 0 0 25px rgba(255, 153, 51, 0.25);
+        }
+
+        .glow-emerald {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.25);
+        }
+
+        .gold-border-gradient {
+            border: 1.5px solid transparent;
+            background: linear-gradient(#15151c, #15151c) padding-box,
+                        linear-gradient(to right, #FF9933, #15151c, #10B981) border-box;
+        }
+
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0e0e12;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #22222a;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FF9933;
+        }
+
+        /* Animated grid overlay */
+        .scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            z-index: 99;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="text-white relative min-h-screen pb-24 md:pb-28">
+    
+    <!-- Ambient theme gradient backdrop -->
+    <div class="ambient-glow"></div>
+    <div class="scanlines absolute inset-0 opacity-[0.03]"></div>
+    
+    <!-- TOP NAVBAR HEADER (Dynamic coins tracking & global notification button) -->
+    <header class="border-b border-onyx-border bg-onyx-dark/85 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            
+            <!-- Logo Section -->
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('lobby')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-saffron-bright to-emerald-bright flex items-center justify-center font-bold text-black text-lg font-orbitron border border-black/20 shadow-lg">
+                    W
+                </div>
+                <div>
+                    <h1 class="font-orbitron font-black text-base tracking-wider bg-gradient-to-r from-saffron-bright to-white bg-clip-text text-transparent">
+                        MRWARRIOR ARENA
+                    </h1>
+                    <p class="text-[9px] text-stone-400 font-bold uppercase tracking-wider">Esports Matchmaking Core</p>
+                </div>
+            </div>
+
+            <!-- Dynamic Balance & Actions tracker -->
+            <div class="flex items-center space-x-3">
+                <!-- Wallet Coins (click goes to wallet tab) -->
+                <div onclick="switchTab('wallet')" class="flex items-center bg-onyx-card border border-onyx-border hover:border-saffron-bright/40 rounded-full pl-3 pr-4 py-1.5 cursor-pointer transition duration-300 shadow-md">
+                    <i class="fa-solid fa-coins text-saffron-bright mr-2 animate-pulse"></i>
+                    <span id="header-coins-val" class="font-black text-white text-sm">500</span>
+                    <span class="text-[10px] text-stone-400 font-bold ml-1">Coins</span>
+                </div>
+
+                <!-- Gamer icon shorthand -->
+                <div onclick="switchTab('profile')" class="w-8 h-8 rounded-full bg-onyx-card hover:bg-onyx-hover border border-emerald-bright/40 flex items-center justify-center text-emerald-bright cursor-pointer shadow-md transition duration-300">
+                    <i id="header-avatar-icon" class="fa-solid fa-user-ninja text-xs"></i>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICATION WINDOW (Floating action cues) -->
+    <div id="action-toast" class="fixed bottom-24 right-4 z-50 transform translate-y-24 opacity-0 transition-all duration-500 bg-onyx-card border border-emerald-bright/70 text-white px-5 py-4 rounded-xl shadow-2xl flex items-center space-x-4 max-w-sm">
+        <div id="toast-icon-box" class="w-9 h-9 rounded-full bg-emerald-bright/20 flex items-center justify-center text-emerald-bright shrink-0">
+            <i id="toast-icon-symbol" class="fa-solid fa-circle-check text-lg"></i>
+        </div>
+        <div>
+            <h4 id="toast-title-text" class="font-bold font-orbitron text-xs">Action Processed</h4>
+            <p id="toast-desc-text" class="text-[11px] text-stone-300 mt-0.5">Operation executed successfully.</p>
+        </div>
+    </div>
+
+    <!-- MAIN VIEW CONTAINER (Single Page Routing via Javascript state) -->
+    <main class="max-w-5xl mx-auto px-4 py-6">
+
+        <!-- ======================= TAB: LOBBY (HOME MATCHING) ======================= -->
+        <div id="view-lobby" class="tab-view space-y-6">
+            
+            <!-- Announcement Marquee Ribbon -->
+            <div class="bg-onyx-card border border-onyx-border rounded-xl p-3 flex items-center space-x-3 overflow-hidden shadow">
+                <div class="w-8 h-8 rounded-lg bg-saffron-bright/15 text-saffron-bright flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-bullhorn text-sm animate-bounce"></i>
+                </div>
+                <div class="flex-1 overflow-hidden relative h-5">
+                    <div id="announcement-slider" class="absolute w-full text-xs font-bold text-stone-300 transition-all duration-500 transform translate-y-0">
+                        🔥 ANNOUNCEMENT: Register in MR WARRIOR CUP - SQUAD. Registrations closing soon!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sliding Hero Creative Campaign -->
+            <div class="relative bg-gradient-to-r from-onyx-card to-stone-950 border border-onyx-border rounded-2xl overflow-hidden shadow-xl p-6 md:p-8">
+                <div class="absolute top-0 left-0 w-48 h-48 bg-saffron-smoke/35 rounded-full blur-3xl -translate-x-12 -translate-y-12"></div>
+                <div class="absolute bottom-0 right-0 w-64 h-64 bg-emerald-smoke/25 rounded-full blur-3xl translate-x-16 translate-y-16"></div>
+
+                <div class="relative z-10 space-y-4 max-w-lg">
+                    <span class="inline-flex items-center space-x-1.5 bg-saffron-bright/15 text-saffron-bright border border-saffron-bright/35 rounded-full px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                        <span class="w-1.5 h-1.5 rounded-full bg-saffron-bright animate-ping"></span>
+                        <span>Official Web App Platform</span>
+                    </span>
+                    <h2 class="text-2xl md:text-3xl font-orbitron font-black leading-tight tracking-wide uppercase">
+                        FREE FIRE & BGMI <br>
+                        <span class="bg-gradient-to-r from-saffron-bright to-emerald-bright bg-clip-text text-transparent">DAILY TOURNEYS</span>
+                    </h2>
+                    <p class="text-stone-300 text-xs md:text-sm leading-relaxed">
+                        Compete against the absolute best. Safe local balance mechanics, real-time live standings, and seamless payouts directly through your verified UPI. Enter with coins and win rewards.
+                    </p>
+                    <div class="pt-1">
+                        <button onclick="scrollToLobbies()" class="bg-gradient-to-r from-saffron-bright to-saffron-glow text-black font-black font-orbitron tracking-wider text-xs px-5 py-3 rounded-lg shadow-lg hover:shadow-saffron-bright/20 transition transform active:scale-95">
+                            JOIN ACTIVE LOBBY
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Selector & Header -->
+            <div id="lobby-games" class="space-y-4 pt-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-gamepad text-saffron-bright"></i>
+                        <h3 class="font-orbitron font-bold text-sm uppercase tracking-wider text-stone-200">Tournament Lobby</h3>
+                    </div>
+                    
+                    <!-- Filters -->
+                    <div class="flex space-x-1.5">
+                        <button onclick="setGameFilter('ALL')" id="filter-all" class="bg-saffron-bright text-black font-black px-3 py-1.5 rounded-lg text-[10px] uppercase transition shadow-md">All</button>
+                        <button onclick="setGameFilter('BGMI')" id="filter-bgmi" class="bg-onyx-card hover:bg-onyx-hover border border-onyx-border text-stone-400 px-3 py-1.5 rounded-lg text-[10px] uppercase transition">BGMI</button>
+                        <button onclick="setGameFilter('Free Fire')" id="filter-ff" class="bg-onyx-card hover:bg-onyx-hover border border-onyx-border text-stone-400 px-3 py-1.5 rounded-lg text-[10px] uppercase transition">Free Fire</button>
+                    </div>
+                </div>
+
+                <!-- Grid of Interactive Matches -->
+                <div id="matches-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ======================= TAB: LEADERBOARD ======================= -->
+        <div id="view-leaderboard" class="tab-view space-y-6 hidden">
+            
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/20 shadow-inner">
+                    <i class="fa-solid fa-trophy text-xl animate-pulse"></i>
+                </div>
+                <h2 class="text-xl font-orbitron font-black uppercase tracking-wider">Top Warriors Standing</h2>
+                <p class="text-xs text-stone-400">Live rankings based on matches won and coins earned this season</p>
+                
+                <!-- Live standing reset counter -->
+                <div class="inline-flex items-center bg-onyx-card/80 border border-onyx-border rounded-full px-4 py-1 text-[10px] font-bold text-amber-500 space-x-1.5 mt-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>
+                    <span>Ranking Resets In: <span id="rank-timer">11h : 42m : 18s</span></span>
+                </div>
+            </div>
+
+            <!-- Global standing lists -->
+            <div class="bg-onyx-card border border-onyx-border rounded-2xl overflow-hidden shadow-lg">
+                <div class="p-4 border-b border-onyx-border flex justify-between items-center bg-onyx-dark/30">
+                    <span class="text-xs font-bold text-stone-400 uppercase tracking-wider">Player Name & Stats</span>
+                    <span class="text-xs font-bold text-emerald-bright uppercase tracking-wider">Total Earnings</span>
+                </div>
+                
+                <div class="divide-y divide-onyx-border" id="leaderboard-full-list">
+                    <!-- Loaded dynamically via js -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ======================= TAB: STATS ======================= -->
+        <div id="view-stats" class="tab-view space-y-6 hidden">
+            
+            <!-- Grandmaster Progress -->
+            <div class="bg-onyx-card border border-onyx-border rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-36 h-36 bg-amber-500/5 rounded-full blur-2xl"></div>
+                <div class="flex flex-col items-center justify-center text-center space-y-3">
+                    <div class="w-14 h-14 rounded-full bg-stone-900 border-2 border-amber-500 flex items-center justify-center text-amber-400 shadow-lg shadow-amber-500/15">
+                        <i class="fa-solid fa-star-half-stroke text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-orbitron font-black text-lg text-amber-400 tracking-wider">GRANDMASTER</h3>
+                        <p class="text-[10px] text-stone-400 mt-0.5 font-bold uppercase tracking-widest">Global Rank Tier</p>
+                    </div>
+
+                    <!-- Progress bar -->
+                    <div class="w-full max-w-sm space-y-1 bg-stone-900/60 p-3 rounded-xl border border-onyx-border/50">
+                        <div class="flex justify-between text-[11px] font-bold">
+                            <span class="text-emerald-bright">Level 15 (Pro Gamer)</span>
+                            <span class="text-stone-400">7,200 / 10,000 XP</span>
+                        </div>
+                        <div class="w-full bg-stone-950 h-2.5 rounded-full overflow-hidden border border-onyx-border">
+                            <div class="bg-gradient-to-r from-saffron-bright to-amber-500 h-full w-[72%] rounded-full shadow-inner"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Combat Cards Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-onyx-card border border-onyx-border p-4 rounded-xl text-center shadow-md">
+                    <p class="text-[10px] text-stone-400 font-bold uppercase tracking-wider">Matches Played</p>
+                    <h4 id="stats-matches" class="text-2xl font-orbitron font-black text-white mt-1">118</h4>
+                    <span class="text-[9px] text-saffron-bright font-black uppercase">Level Avg: 84</span>
+                </div>
+                <div class="bg-onyx-card border border-onyx-border p-4 rounded-xl text-center shadow-md">
+                    <p class="text-[10px] text-stone-400 font-bold uppercase tracking-wider">Match Wins</p>
+                    <h4 id="stats-wins" class="text-2xl font-orbitron font-black text-emerald-bright mt-1">92</h4>
+                    <span class="text-[9px] text-emerald-bright font-black uppercase">Win Rate 78%</span>
+                </div>
+                <div class="bg-onyx-card border border-onyx-border p-4 rounded-xl text-center shadow-md">
+                    <p class="text-[10px] text-stone-400 font-bold uppercase tracking-wider">Kill Frag Count</p>
+                    <h4 id="stats-kills" class="text-2xl font-orbitron font-black text-white mt-1">842</h4>
+                    <span class="text-[9px] text-stone-500 font-bold">F/D Ratio: 7.14</span>
+                </div>
+                <div class="bg-onyx-card border border-onyx-border p-4 rounded-xl text-center shadow-md">
+                    <p class="text-[10px] text-stone-400 font-bold uppercase tracking-wider">Win Ratio</p>
+                    <h4 class="text-2xl font-orbitron font-black text-amber-400 mt-1">78%</h4>
+                    <span class="text-[9px] text-amber-500 font-black uppercase">Tier: Legendary</span>
+                </div>
+            </div>
+
+            <!-- Earnings Line Graph Canvas -->
+            <div class="bg-onyx-card border border-onyx-border rounded-xl p-5 shadow-lg space-y-4">
+                <div>
+                    <h4 class="font-orbitron font-bold text-xs uppercase tracking-wider text-stone-300">Coins Earnings Timeline</h4>
+                    <p class="text-[10px] text-stone-500 mt-0.5">Monthly dynamic match earning progress tracking index</p>
+                </div>
+                <div class="h-44 bg-stone-950/60 rounded-lg p-2 border border-onyx-border flex items-center justify-center relative">
+                    <canvas id="earnings-chart" class="w-full h-full max-h-36"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ======================= TAB: WALLET (TRANSACTIONS CORE) ======================= -->
+        <div id="view-wallet" class="tab-view space-y-6 hidden">
+            
+            <!-- Wallet Main Balance Panel -->
+            <div class="bg-gradient-to-tr from-onyx-card to-stone-900 border-2 border-onyx-border rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute bottom-0 right-0 w-44 h-44 bg-saffron-smoke/20 rounded-full blur-3xl"></div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-4 text-center md:text-left space-y-1">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Total Available Balance</p>
+                        <div class="flex items-center justify-center md:justify-start space-x-2.5 mt-1.5">
+                            <i class="fa-solid fa-coins text-saffron-bright text-3xl"></i>
+                            <span id="wallet-coins-val" class="text-3xl font-orbitron font-black text-white">500</span>
+                        </div>
+                        <p class="text-[10px] text-emerald-bright font-medium pt-1">≈ ₹500.00 INR Cash Equivalence</p>
+                    </div>
+
+                    <div class="md:col-span-8 flex flex-wrap gap-2 justify-center md:justify-end">
+                        <button onclick="setWalletSubTab('DEPOSIT')" id="walltab-dep" class="bg-saffron-bright text-black font-black font-orbitron text-xs px-4 py-2.5 rounded-lg shadow transition">DEPOSIT COINS</button>
+                        <button onclick="setWalletSubTab('WITHDRAW')" id="walltab-with" class="bg-onyx-card hover:bg-onyx-hover border border-onyx-border text-stone-300 font-bold font-orbitron text-xs px-4 py-2.5 rounded-lg transition">WITHDRAW INBOX</button>
+                        <button onclick="setWalletSubTab('HISTORY')" id="walltab-hist" class="bg-onyx-card hover:bg-onyx-hover border border-onyx-border text-stone-300 font-bold font-orbitron text-xs px-4 py-2.5 rounded-lg transition">HISTORY RECORDS</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subtab Panel: DEPOSIT -->
+            <div id="wallet-deposit-panel" class="bg-onyx-card border border-onyx-border rounded-xl p-5 shadow-lg space-y-4">
+                
+                <div>
+                    <h3 class="font-orbitron font-bold text-sm uppercase tracking-wide text-saffron-bright">Deposit Balance Instantly</h3>
+                    <p class="text-stone-400 text-xs mt-0.5">Refill entry coins via Indian standard UPI Gateway interface mock-sync</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <!-- Standard input form -->
+                    <div class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider">Deposit Coins (Min: 10)</label>
+                            <input oninput="updateQRValue()" type="number" id="deposit-amount-input" placeholder="Enter amount (e.g. 100)" class="w-full bg-stone-900 border border-onyx-border rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-saffron-bright transition">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider">Choose Quick Amount</label>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <button onclick="quickSelectDep(10)" class="bg-stone-900 hover:bg-stone-850 border border-onyx-border text-stone-300 font-bold py-1.5 rounded-lg text-xs">+10</button>
+                                <button onclick="quickSelectDep(50)" class="bg-stone-900 hover:bg-stone-850 border border-onyx-border text-stone-300 font-bold py-1.5 rounded-lg text-xs">+50</button>
+                                <button onclick="quickSelectDep(100)" class="bg-stone-900 hover:bg-stone-850 border border-onyx-border text-stone-300 font-bold py-1.5 rounded-lg text-xs">+100</button>
+                                <button onclick="quickSelectDep(250)" class="bg-stone-900 hover:bg-stone-850 border border-onyx-border text-stone-300 font-bold py-1.5 rounded-lg text-xs">+250</button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Redeem Special Demo Vouchers</p>
+                            <div class="flex space-x-1.5">
+                                <input type="text" id="coupon-txt" placeholder="e.g. WARRIOR50" class="flex-1 bg-stone-900 border border-onyx-border rounded-lg px-3 py-2 text-xs text-white uppercase focus:outline-none focus:border-emerald-bright">
+                                <button onclick="applyCouponCode()" class="bg-emerald-bright hover:bg-emerald-glow text-black font-black px-4 rounded-lg text-xs font-orbitron transition">REDEEM</button>
+                            </div>
+                            <span class="text-[9px] text-stone-500 font-medium">Use 'WARRIOR50' (+50 Coins) or 'BATTLE50' (+100 Coins) for free simulation testing credits.</span>
+                        </div>
+                    </div>
+
+                    <!-- Scan QR simulated container -->
+                    <div class="bg-stone-900/60 p-4 rounded-xl border border-onyx-border text-center flex flex-col items-center justify-center space-y-3">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-widest">Automated Unified Scan QR</p>
+                        
+                        <!-- Mini visual mockup scanner box -->
+                        <div class="w-32 h-32 bg-white rounded-lg p-2 flex items-center justify-center relative shadow-lg">
+                            <!-- Draw fake scanlines inside QR -->
+                            <div class="absolute inset-0 border-2 border-dashed border-saffron-bright/30 m-1 pointer-events-none animate-pulse"></div>
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=mrbattlezone@paytm%26pn=MrWarrior%26am=100%26cu=INR" id="deposit-qr-img" class="w-full h-full object-cover rounded-md" alt="Scan QR Code">
+                        </div>
+
+                        <div>
+                            <p class="text-[10px] font-bold text-stone-300 font-mono">upi@mrwarriorarena</p>
+                            <p id="qr-under-text" class="text-[9px] text-stone-500 font-bold mt-1">UPI scan amount: ₹100.00 INR</p>
+                        </div>
+
+                        <div class="w-full pt-1">
+                            <button onclick="triggerDepositSuccessSim()" class="w-full bg-emerald-bright hover:bg-emerald-glow text-black font-black py-2 rounded-lg text-[10px] font-orbitron transition tracking-wider">
+                                SIMULATE ACCOUNT SYNC (UTR VERIFY)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Subtab Panel: WITHDRAW -->
+            <div id="wallet-withdraw-panel" class="bg-onyx-card border border-onyx-border rounded-xl p-5 shadow-lg space-y-4 hidden">
+                
+                <div>
+                    <h3 class="font-orbitron font-bold text-sm uppercase tracking-wide text-saffron-bright">Payout Withdrawal Inbox</h3>
+                    <p class="text-stone-400 text-xs mt-0.5">Transfer your earned coins directly into real instant bank UPI accounts</p>
+                </div>
+
+                <div class="max-w-md space-y-4">
+                    <div class="space-y-1.5">
+                        <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider">Withdrawal Coin Amount (Min: 50)</label>
+                        <input type="number" id="payout-amount-input" placeholder="Quantity of coins to cash out" class="w-full bg-stone-900 border border-onyx-border rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-saffron-bright transition">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider">UPI VPA Address (Virtual Private Address)</label>
+                        <input type="text" id="payout-upi-input" placeholder="e.g. gamer@ybl" class="w-full bg-stone-900 border border-onyx-border rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-saffron-bright transition">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider">Select Payout Dispatch Gateway</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="setPayoutGateway('Paytm')" id="gate-paytm" class="bg-saffron-bright text-black font-black py-2 rounded-lg text-xs font-orbitron transition">Paytm</button>
+                            <button onclick="setPayoutGateway('PhonePe')" id="gate-phonepe" class="bg-stone-900 hover:bg-stone-850 border border-onyx-border text-stone-300 font-bold py-2 rounded-lg text-xs transition">PhonePe</button>
+                            <button onclick="setPayoutGateway('GPay')" id="gate-gpay" class="bg-stone-900 hover:bg-stone-850 border border-onyx-border text-stone-300 font-bold py-2 rounded-lg text-xs transition">Google Pay</button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button onclick="triggerPayoutRequest()" class="w-full bg-emerald-bright hover:bg-emerald-glow text-black font-black font-orbitron tracking-wider text-xs py-3 rounded-xl shadow-md">
+                            DISPATCH INSTANT PAYOUT REQUEST
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Subtab Panel: HISTORY -->
+            <div id="wallet-history-panel" class="bg-onyx-card border border-onyx-border rounded-xl p-5 shadow-lg space-y-4 hidden">
+                
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="font-orbitron font-bold text-sm uppercase tracking-wide text-saffron-bright">Transaction History</h3>
+                        <p class="text-stone-400 text-xs mt-0.5">Complete record of deposits, tournament entries, and payouts</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3 max-h-80 overflow-y-auto pr-1" id="transactions-log-container">
+                    <!-- Populated dynamically via JS -->
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ======================= TAB: PROFILE & SETTINGS ======================= -->
+        <div id="view-profile" class="tab-view space-y-6 hidden">
+            
+            <div class="bg-onyx-card border border-onyx-border rounded-xl p-6 shadow-xl relative">
+                
+                <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4 pb-6 border-b border-onyx-border">
+                    <!-- User avatar selection -->
+                    <div class="relative group">
+                        <div class="w-16 h-16 rounded-full bg-stone-900 border-2 border-emerald-bright flex items-center justify-center text-emerald-bright cursor-pointer hover:brightness-115">
+                            <i id="profile-avatar-active" class="fa-solid fa-user-ninja text-3xl"></i>
+                        </div>
+                    </div>
+                    <div class="text-center sm:text-left space-y-1">
+                        <h3 id="profile-warrior-name" class="font-orbitron font-black text-lg text-stone-100 uppercase tracking-widest">Warrior_1</h3>
+                        <p class="text-xs text-stone-400 font-medium">Verified Active Esports Competitor</p>
+                        <span class="inline-block bg-emerald-bright/15 text-emerald-bright border border-emerald-bright/35 rounded px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-wider mt-1">Master League</span>
+                    </div>
+                </div>
+
+                <!-- Update Username -->
+                <div class="py-6 space-y-4 max-w-md">
+                    <div class="space-y-1.5">
+                        <label class="block text-[10px] font-bold text-stone-400 uppercase tracking-wider">Update Public Gamer Tag</label>
+                        <div class="flex space-x-2">
+                            <input type="text" id="gamer-tag-input" value="Warrior_1" class="flex-1 bg-stone-900 border border-onyx-border rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-bright transition">
+                            <button onclick="saveProfileChanges()" class="bg-emerald-bright hover:bg-emerald-glow text-black font-black px-5 rounded-xl text-xs font-orbitron transition">SAVE</button>
+                        </div>
+                        <span class="text-[9px] text-stone-500 font-bold">This Gamer Tag is visible across all live registrations and leaderboards.</span>
+                    </div>
+
+                    <!-- Avatar selection grid -->
+                    <div class="space-y-2 pt-1">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Select Gamer Avatar Profile</p>
+                        <div class="flex space-x-2.5">
+                            <button onclick="setAvatar('fa-user-ninja')" class="w-9 h-9 rounded-full bg-stone-900 border border-onyx-border text-white hover:border-emerald-bright/50 flex items-center justify-center"><i class="fa-solid fa-user-ninja text-sm"></i></button>
+                            <button onclick="setAvatar('fa-user-astronaut')" class="w-9 h-9 rounded-full bg-stone-900 border border-onyx-border text-white hover:border-emerald-bright/50 flex items-center justify-center"><i class="fa-solid fa-user-astronaut text-sm"></i></button>
+                            <button onclick="setAvatar('fa-ghost')" class="w-9 h-9 rounded-full bg-stone-900 border border-onyx-border text-white hover:border-emerald-bright/50 flex items-center justify-center"><i class="fa-solid fa-ghost text-sm"></i></button>
+                            <button onclick="setAvatar('fa-bolt')" class="w-9 h-9 rounded-full bg-stone-900 border border-onyx-border text-white hover:border-emerald-bright/50 flex items-center justify-center"><i class="fa-solid fa-bolt text-sm"></i></button>
+                            <button onclick="setAvatar('fa-shield-halved')" class="w-9 h-9 rounded-full bg-stone-900 border border-onyx-border text-white hover:border-emerald-bright/50 flex items-center justify-center"><i class="fa-solid fa-shield-halved text-sm"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Support Redirect info -->
+                <div class="border-t border-onyx-border pt-6 space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between bg-stone-900/40 border border-onyx-border/60 p-4 rounded-xl gap-4">
+                        <div class="space-y-1">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-stone-200">Need Immediate Help / Match Support?</h4>
+                            <p class="text-[10px] text-stone-400">Join our official verified Telegram channel for fast support and team entries.</p>
+                        </div>
+                        <a href="https://t.me/mrbattlezone_support" target="_blank" class="inline-flex items-center justify-center bg-stone-850 hover:bg-stone-800 border border-onyx-border hover:border-saffron-bright/50 text-stone-300 font-bold px-4 py-2 rounded-lg text-xs space-x-2 transition shrink-0">
+                            <i class="fa-brands fa-telegram text-sky-400 text-sm"></i>
+                            <span>TELEGRAM SUPPORT</span>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FIXED BOTTOM NAVIGATION BAR CAPSULE -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-onyx-dark/95 border-t border-onyx-border backdrop-blur-lg shadow-2xl">
+        <div class="max-w-lg mx-auto h-16 grid grid-cols-5 text-center text-stone-400 text-xs">
+            
+            <button onclick="switchTab('lobby')" id="nav-lobby" class="flex flex-col items-center justify-center space-y-1 text-saffron-bright relative">
+                <!-- Glowing indicator active dot -->
+                <span class="absolute top-1 w-1 h-1 rounded-full bg-saffron-bright shadow-lg shadow-saffron-bright"></span>
+                <i class="fa-solid fa-house mb-0.5 text-base"></i>
+                <p class="text-[9px] font-bold uppercase tracking-wider font-orbitron">Lobby</p>
+            </button>
+
+            <button onclick="switchTab('leaderboard')" id="nav-leaderboard" class="flex flex-col items-center justify-center space-y-1 hover:text-stone-200 transition">
+                <i class="fa-solid fa-trophy mb-0.5 text-base"></i>
+                <p class="text-[9px] font-bold uppercase tracking-wider font-orbitron">Leader</p>
+            </button>
+
+            <button onclick="switchTab('stats')" id="nav-stats" class="flex flex-col items-center justify-center space-y-1 hover:text-stone-200 transition">
+                <i class="fa-solid fa-chart-line mb-0.5 text-base"></i>
+                <p class="text-[9px] font-bold uppercase tracking-wider font-orbitron">Stats</p>
+            </button>
+
+            <button onclick="switchTab('wallet')" id="nav-wallet" class="flex flex-col items-center justify-center space-y-1 hover:text-stone-200 transition">
+                <i class="fa-solid fa-wallet mb-0.5 text-base"></i>
+                <p class="text-[9px] font-bold uppercase tracking-wider font-orbitron">Wallet</p>
+            </button>
+
+            <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center justify-center space-y-1 hover:text-stone-200 transition">
+                <i class="fa-solid fa-user-ninja mb-0.5 text-base"></i>
+                <p class="text-[9px] font-bold uppercase tracking-wider font-orbitron">Profile</p>
+            </button>
+
+        </div>
+    </nav>
+
+    <!-- App Logic Engine Setup -->
+    <script src="app.js"></script>
+</body>
+</html>
